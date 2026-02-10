@@ -107,6 +107,8 @@ const translations = {
         offline: "غير متصل", no_results: "لا توجد نتائج مطابقة",
         reset_confirm: "هل تريد إعادة التصفير لهذه القائمة؟",
         footer_text: "أذكار الصباح والمساء هي حصن المسلم اليومي، داوم عليها لتنعم براحة البال والطمأنينة.",
+        quran: "القرآن الكريم",
+        quran_intro: "audios/quran_intro_placeholder.mp3",
         morning_intro: "audios/morning_intro_ar.mp3",
         evening_intro: "audios/evening_intro_ar.mp3",
         sleep_intro: "audios/sleep_intro_ar.mp3",
@@ -120,6 +122,8 @@ const translations = {
         offline: "Offline", no_results: "No matching results",
         reset_confirm: "Reset this list?",
         footer_text: "Morning and evening Adhkar are the Muslim's daily fortress. Keep them to enjoy peace of mind and tranquility.",
+        quran: "Quran",
+        quran_intro: "audios/quran_intro_placeholder.mp3",
         morning_intro: "audios/morning_intro_en.mp3",
         evening_intro: "audios/evening_intro_en.mp3",
         sleep_intro: "audios/sleep_intro_en.mp3",
@@ -133,6 +137,8 @@ const translations = {
         offline: "Hors ligne", no_results: "Aucun résultat",
         reset_confirm: "Réinitialiser cette liste ?",
         footer_text: "Les Adhkars du matin et du soir sont la forteresse quotidienne du musulman.",
+        quran: "Coran",
+        quran_intro: "audios/quran_intro_placeholder.mp3",
         morning_intro: "audios/morning_intro_fr.mp3",
         evening_intro: "audios/evening_intro_fr.mp3",
         sleep_intro: "audios/sleep_intro_fr.mp3",
@@ -404,6 +410,44 @@ function updateTheme(category) {
     if (category) body.classList.add(`theme-${category}`);
 }
 
+function setActiveSubNav(category) {
+    document.querySelectorAll('.sub-nav-item').forEach(btn => {
+        const btnCategory = btn.getAttribute('data-category');
+        const isActive = category && btnCategory === category;
+        btn.classList.toggle('active', Boolean(isActive));
+    });
+}
+
+function showCategory(category) {
+    setActiveSubNav(category);
+
+    if (category === 'quran') {
+        currentCategory = '';
+
+        document.getElementById('main-menu').classList.add('hidden');
+        document.getElementById('page-title').classList.add('hidden');
+        document.getElementById('athkar-list').classList.add('hidden');
+        document.getElementById('progress-container').classList.add('hidden');
+        document.getElementById('list-toolbar').classList.add('hidden');
+
+        const quranSection = document.getElementById('quran-section');
+        if (quranSection) quranSection.classList.remove('hidden');
+
+        updateTheme(null);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+
+        if (activeAudio) {
+            activeAudio.pause();
+            activeAudio = null;
+        }
+        return;
+    }
+
+    const quranSection = document.getElementById('quran-section');
+    if (quranSection) quranSection.classList.add('hidden');
+    loadAthkar(category);
+}
+
 function loadAthkar(category) {
     currentCategory = category;
     sessionCounts[category] = 0;
@@ -414,11 +458,15 @@ function loadAthkar(category) {
     document.getElementById('progress-container').classList.remove('hidden');
     document.getElementById('list-toolbar').classList.remove('hidden');
 
+    const quranSection = document.getElementById('quran-section');
+    if (quranSection) quranSection.classList.add('hidden');
+
     const searchInput = document.getElementById('search-input');
     if (searchInput) searchInput.value = '';
     searchTerm = '';
 
     updateTheme(category);
+    setActiveSubNav(category);
     renderCards(category);
     updateProgress();
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -512,11 +560,15 @@ function showMainMenu() {
     document.getElementById('athkar-list').classList.add('hidden');
     document.getElementById('progress-container').classList.add('hidden');
     document.getElementById('list-toolbar').classList.add('hidden');
+
+    const quranSection = document.getElementById('quran-section');
+    if (quranSection) quranSection.classList.add('hidden');
     
     const bar = document.getElementById('progress-bar');
     if (bar) bar.style.width = "0%";
     
     updateTheme(null); // Clear category theme
+    setActiveSubNav(null);
     window.scrollTo({ top: 0, behavior: 'smooth' });
 
     searchTerm = '';

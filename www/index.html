@@ -36,14 +36,30 @@
         </div>
         
         <nav class="sub-nav">
-            <button class="sub-nav-item" onclick="loadAthkar('morning')" data-i18n="morning">الصباح</button>
-            <button class="sub-nav-item" onclick="loadAthkar('evening')" data-i18n="evening">المساء</button>
-            <button class="sub-nav-item" onclick="loadAthkar('sleep')" data-i18n="sleep">النوم</button>
-            <button class="sub-nav-item" onclick="loadAthkar('prayer')" data-i18n="prayer">الصلاة</button>
+            <button class="sub-nav-item" onclick="showCategory('quran')" data-category="quran">
+                <span class="sub-nav-icon" aria-hidden="true">
+                    <img src="icons/quran.png" alt="" class="sub-nav-icon-img">
+                </span>
+                <span class="sub-nav-label" data-i18n="quran">القرآن الكريم</span>
+            </button>
+            <button class="sub-nav-item" onclick="showCategory('morning')" data-category="morning" data-i18n="morning">الصباح</button>
+            <button class="sub-nav-item" onclick="showCategory('evening')" data-category="evening" data-i18n="evening">المساء</button>
+            <button class="sub-nav-item" onclick="showCategory('sleep')" data-category="sleep" data-i18n="sleep">النوم</button>
+            <button class="sub-nav-item" onclick="showCategory('prayer')" data-category="prayer" data-i18n="prayer">الصلاة</button>
         </nav>
     </header>
 
     <div class="container">
+        <div class="card category-card quran featured-card" onclick="showCategory('quran')">
+            <div class="card-content">
+                <img class="icon-image" src="icons/quran.png" alt="">
+                <h2 data-i18n="quran">القرآن الكريم</h2>
+            </div>
+            <button class="home-audio-btn" onclick="playHomePreview(event, 'quran', this)">
+                🔊 <span data-i18n="listen">استماع</span>
+            </button>
+        </div>
+
         <h1 id="page-title" class="hero-title" data-i18n="main_title">أذكاري اليومية</h1>
 
         <main id="main-menu" class="category-grid">
@@ -93,6 +109,11 @@
         </div>
 
         <section id="athkar-list" class="athkar-list hidden"></section>
+
+        <section id="quran-section" class="quran-section hidden">
+            <h2 class="quran-heading">Surah Al-Fatiha</h2>
+            <div class="quran-words" aria-label="Surah Al-Fatiha words"></div>
+        </section>
     </div>
 
     <footer class="app-footer">
