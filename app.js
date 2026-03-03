@@ -107,6 +107,7 @@ const translations = {
         offline: "غير متصل", no_results: "لا توجد نتائج مطابقة",
         reset_confirm: "هل تريد إعادة التصفير لهذه القائمة؟",
         footer_text: "أذكار الصباح والمساء هي حصن المسلم اليومي، داوم عليها لتنعم براحة البال والطمأنينة.",
+        quran_intro: "audios/quran_intro_placeholder.mp3",
         morning_intro: "audios/morning_intro_ar.mp3",
         evening_intro: "audios/evening_intro_ar.mp3",
         sleep_intro: "audios/sleep_intro_ar.mp3",
@@ -120,6 +121,7 @@ const translations = {
         offline: "Offline", no_results: "No matching results",
         reset_confirm: "Reset this list?",
         footer_text: "Morning and evening Adhkar are the Muslim's daily fortress. Keep them to enjoy peace of mind and tranquility.",
+        quran_intro: "audios/quran_intro_placeholder.mp3",
         morning_intro: "audios/morning_intro_en.mp3",
         evening_intro: "audios/evening_intro_en.mp3",
         sleep_intro: "audios/sleep_intro_en.mp3",
@@ -133,6 +135,8 @@ const translations = {
         offline: "Hors ligne", no_results: "Aucun résultat",
         reset_confirm: "Réinitialiser cette liste ?",
         footer_text: "Les Adhkars du matin et du soir sont la forteresse quotidienne du musulman.",
+
+        quran_intro: "audios/quran_intro_placeholder.mp3",
         morning_intro: "audios/morning_intro_fr.mp3",
         evening_intro: "audios/evening_intro_fr.mp3",
         sleep_intro: "audios/sleep_intro_fr.mp3",
@@ -395,6 +399,27 @@ function renderCards(category) {
     }).join('');
 }
 
+function renderQuran() {
+    const quranSection = document.getElementById('quran-section');
+    if (!quranSection) return;
+
+    if (!Array.isArray(database.quran) || database.quran.length === 0) {
+        quranSection.innerHTML = '';
+        return;
+    }
+
+    quranSection.innerHTML = database.quran.map(surah => `
+        <div class="card surah-container">
+            <h2 class="quran-heading text-rtl">${surah.surahName}</h2>
+            <div class="quran-words" aria-label="${surah.surahName}">
+                ${surah.ayahs.map(ayah => `
+                    <span class="ayah-text text-rtl" onclick="handleAudio('${ayah.audio}', this)">${ayah.text}</span>
+                `).join('')}
+            </div>
+        </div>
+    `).join('');
+}
+
 // --- CORE APP LOGIC ---
 
 function updateTheme(category) {
@@ -404,9 +429,57 @@ function updateTheme(category) {
     if (category) body.classList.add(`theme-${category}`);
 }
 
+function setActiveSubNav(category) {
+    document.querySelectorAll('.sub-nav-item').forEach(btn => {
+        const btnCategory = btn.getAttribute('data-category');
+        const isActive = category && btnCategory === category;
+        btn.classList.toggle('active', Boolean(isActive));
+    });
+}
+
+function setFeaturedQuranCardVisible(isVisible) {
+    const featuredCard = document.getElementById('featured-quran-card');
+    if (!featuredCard) return;
+    featuredCard.classList.toggle('hidden', !isVisible);
+}
+
+function showCategory(category) {
+    setActiveSubNav(category);
+    setFeaturedQuranCardVisible(false);
+
+    if (category === 'quran') {
+        currentCategory = '';
+
+        document.getElementById('main-menu').classList.add('hidden');
+        document.getElementById('page-title').classList.add('hidden');
+        document.getElementById('athkar-list').classList.add('hidden');
+        document.getElementById('progress-container').classList.add('hidden');
+        document.getElementById('list-toolbar').classList.add('hidden');
+
+        const quranSection = document.getElementById('quran-section');
+        if (quranSection) quranSection.classList.remove('hidden');
+
+        renderQuran();
+
+        updateTheme(null);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+
+        if (activeAudio) {
+            activeAudio.pause();
+            activeAudio = null;
+        }
+        return;
+    }
+
+    const quranSection = document.getElementById('quran-section');
+    if (quranSection) quranSection.classList.add('hidden');
+    loadAthkar(category);
+}
+
 function loadAthkar(category) {
     currentCategory = category;
     sessionCounts[category] = 0;
+    setFeaturedQuranCardVisible(false);
     
     document.getElementById('main-menu').classList.add('hidden');
     document.getElementById('page-title').classList.add('hidden');
@@ -414,11 +487,15 @@ function loadAthkar(category) {
     document.getElementById('progress-container').classList.remove('hidden');
     document.getElementById('list-toolbar').classList.remove('hidden');
 
+    const quranSection = document.getElementById('quran-section');
+    if (quranSection) quranSection.classList.add('hidden');
+
     const searchInput = document.getElementById('search-input');
     if (searchInput) searchInput.value = '';
     searchTerm = '';
 
     updateTheme(category);
+    setActiveSubNav(category);
     renderCards(category);
     updateProgress();
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -465,9 +542,14 @@ function updateProgress() {
 }
 
 function handleAudio(src, btn) {
-    const isSecondary = btn.getAttribute('data-type') === 'secondary' || btn.innerText.includes('🎧');
+    const isAyah = btn && btn.classList && btn.classList.contains('ayah-text');
+    const isSecondary = !isAyah && (btn.getAttribute('data-type') === 'secondary' || btn.innerText.includes('🎧'));
     const playIcon = isSecondary ? "🎧" : "🔊";
     const cleanListenText = `${playIcon} ${translations[currentLang].listen}`;
+
+    const clearPlayingAyah = () => {
+        document.querySelectorAll('.ayah-text.playing').forEach(el => el.classList.remove('playing'));
+    };
     
     if (activeAudio) {
         activeAudio.pause();
@@ -480,43 +562,60 @@ function handleAudio(src, btn) {
             }
         });
 
+        clearPlayingAyah();
+
         if (activeAudio.src.includes(src)) {
             activeAudio = null;
-            btn.innerText = cleanListenText;
+            if (!isAyah) btn.innerText = cleanListenText;
             return;
         }
     }
     
     activeAudio = new Audio(src);
     activeAudio.preload = 'auto';
-    btn.innerText = "⏳ " + translations[currentLang].loading;
+    if (isAyah) {
+        btn.classList.add('playing');
+    } else {
+        btn.innerText = "⏳ " + translations[currentLang].loading;
+    }
     
     activeAudio.play()
         .then(() => { 
-            btn.innerText = "⏸ " + translations[currentLang].stop; 
+            if (!isAyah) btn.innerText = "⏸ " + translations[currentLang].stop;
         })
         .catch(() => { 
-            btn.innerText = "❌ Error"; 
-            setTimeout(() => { btn.innerText = cleanListenText; }, 2000);
+            if (isAyah) {
+                btn.classList.remove('playing');
+            } else {
+                btn.innerText = "❌ Error";
+                setTimeout(() => { btn.innerText = cleanListenText; }, 2000);
+            }
+            activeAudio = null;
         });
 
     activeAudio.onended = () => {
-        btn.innerText = cleanListenText;
+        clearPlayingAyah();
+        if (!isAyah) btn.innerText = cleanListenText;
         activeAudio = null;
     };
 }
 
 function showMainMenu() {
+    setFeaturedQuranCardVisible(true);
     document.getElementById('main-menu').classList.remove('hidden');
     document.getElementById('page-title').classList.remove('hidden');
     document.getElementById('athkar-list').classList.add('hidden');
     document.getElementById('progress-container').classList.add('hidden');
     document.getElementById('list-toolbar').classList.add('hidden');
+
+    const quranSection = document.getElementById('quran-section');
+    if (quranSection) quranSection.classList.add('hidden');
     
     const bar = document.getElementById('progress-bar');
     if (bar) bar.style.width = "0%";
     
     updateTheme(null); // Clear category theme
+    setActiveSubNav(null);
     window.scrollTo({ top: 0, behavior: 'smooth' });
 
     searchTerm = '';

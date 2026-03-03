@@ -36,10 +36,10 @@
         </div>
         
         <nav class="sub-nav">
-            <button class="sub-nav-item" onclick="loadAthkar('morning')" data-i18n="morning">الصباح</button>
-            <button class="sub-nav-item" onclick="loadAthkar('evening')" data-i18n="evening">المساء</button>
-            <button class="sub-nav-item" onclick="loadAthkar('sleep')" data-i18n="sleep">النوم</button>
-            <button class="sub-nav-item" onclick="loadAthkar('prayer')" data-i18n="prayer">الصلاة</button>
+            <button class="sub-nav-item" onclick="showCategory('morning')" data-category="morning" data-i18n="morning">الصباح</button>
+            <button class="sub-nav-item" onclick="showCategory('evening')" data-category="evening" data-i18n="evening">المساء</button>
+            <button class="sub-nav-item" onclick="showCategory('sleep')" data-category="sleep" data-i18n="sleep">النوم</button>
+            <button class="sub-nav-item" onclick="showCategory('prayer')" data-category="prayer" data-i18n="prayer">الصلاة</button>
         </nav>
     </header>
 
@@ -93,6 +93,8 @@
         </div>
 
         <section id="athkar-list" class="athkar-list hidden"></section>
+
+        <section id="quran-section" class="quran-section hidden" aria-live="polite"></section>
     </div>
 
     <footer class="app-footer">
